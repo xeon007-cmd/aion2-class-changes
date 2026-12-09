@@ -324,9 +324,12 @@ function render(){
   $('#list').innerHTML=out||emptyHtml(term,lt);
   $('#count').textContent=term?`${total} found`:'';
 }
-function setPatch(p){
+const pslug=p=>p.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+function setPatch(p,push){
   patch=PATCHES.includes(p)?p:'all';
   document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-checked',x.dataset.p===patch));
+  if(push){const u=new URLSearchParams(location.search); if(patch==='all')u.delete('patch'); else u.set('patch',pslug(patch));
+    const s=u.toString(); history.replaceState(null,'',location.pathname+(s?'?'+s:'')+location.hash);}
   render();
 }
 function setTab(id,push){
@@ -351,10 +354,12 @@ function init(){
     .map(c=>`<button class="tab" role="tab" data-id="${c.id}" aria-selected="false">${CICONS[c.id]?`<img class="ti" src="${CICONS[c.id]}" alt="">`:'<span class="ti"></span>'}<span class="tn">${c.name}</span><span class="n">${c.n}</span></button>`).join('');
   $('#tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b){setTab(b.dataset.id,true);window.scrollTo({top:Math.min(window.scrollY,$('header.hero').offsetHeight)});}});
   $('#q').addEventListener('input',e=>{q=e.target.value;render();});
-  $('#patches').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)setPatch(b.dataset.p);});
+  $('#patches').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)setPatch(b.dataset.p,true);});
   $('#list').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const [k,v]=b.dataset.act.split(':');
-    if(k==='patch')setPatch(v); else if(k==='tab')setTab(v,true); else if(k==='clear'){q='';$('#q').value='';render();}});
+    if(k==='patch')setPatch(v,true); else if(k==='tab')setTab(v,true); else if(k==='clear'){q='';$('#q').value='';render();}});
   window.addEventListener('hashchange',()=>setTab(location.hash.slice(1),false));
+  const sp=new URLSearchParams(location.search).get('patch');
+  if(sp){const m=PATCHES.find(p=>pslug(p)===sp.toLowerCase());if(m)setPatch(m,false);}
   let start=location.hash.slice(1);
   if(!start){try{start=localStorage.getItem(KEY)||'all'}catch(e){start='all'}}
   setTab(start,false);
